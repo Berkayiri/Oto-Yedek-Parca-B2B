@@ -1,7 +1,7 @@
 # Oto-Yedek-Parca-B2B
 Oto yedek parça toptancıları ve bayileri için sipariş yönetim sistemi (C#, SQL Server)
 ## Amaç
-Bu projenin amacı toptancı ile bayiler arasındaki ilişkiyi kolaylaştırmak,Dijitalleştirmek.
+Bu projenin amacı toptancı ile bayiler arasındaki ilişkiyi kolaylaştırmak,dijitalleştirmek.
 ## Kullanılan Teknolojiler
 C#, Microsoft SQL Server, Visual Studio, Git/GitHub
 
