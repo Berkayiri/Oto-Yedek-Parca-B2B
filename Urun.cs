@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 
 namespace OtoParcaB2B
@@ -16,6 +16,7 @@ namespace OtoParcaB2B
         [Precision(18, 2)]
         public decimal Fiyat { get; set; }
 
+        [ConcurrencyCheck]
         public int Stok { get; set; }
 
         public int MarkaId { get; set; }
