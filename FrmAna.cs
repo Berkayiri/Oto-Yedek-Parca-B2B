@@ -31,6 +31,7 @@ public class FrmAna : Form
         MenuEkle("Bayiler", () => new UcBayiler());
         MenuEkle("Siparişler", () => new UcSiparisler());
         MenuEkle("Stok", () => new UcStok());
+        MenuEkle("Cari Hesap", () => new UcCariHesap());
     }
 
     protected override void OnLoad(EventArgs e)

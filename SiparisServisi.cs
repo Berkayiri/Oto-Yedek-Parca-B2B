@@ -48,6 +48,7 @@ public class SiparisServisi(AppDbContext db)
             kalem.Urun.Stok -= kalem.Adet;
 
         db.Siparisler.Add(siparis);
+        new CariServisi(db).SiparisHareketiEkle(siparis, CariHareketTipi.Borc, tarih);
         db.SaveChanges();
         return siparis;
     }
