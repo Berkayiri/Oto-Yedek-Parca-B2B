@@ -1,9 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 
 namespace OtoParcaB2B;
 
-public partial class FrmUrunler : Form
+public partial class FrmUrunler : UserControl
 {
     private bool filtrelerYukleniyor;
 
@@ -11,6 +11,10 @@ public partial class FrmUrunler : Form
     {
         InitializeComponent();
         KatalogKolonlariniHazirla();
+        BackColor = Arayuz.Zemin;
+        Arayuz.TabloStili(dgvUrunler);
+        foreach (var dugme in new[] { btnAra, btnTemizle, btnEkle, btnDuzenle, btnSil })
+            Arayuz.DugmeStili(dugme);
     }
 
    
@@ -21,14 +25,16 @@ public partial class FrmUrunler : Form
             new DataGridViewTextBoxColumn { Name = "UrunKodu", DataPropertyName = "UrunKodu", HeaderText = "Parça kodu", FillWeight = 110 },
             new DataGridViewTextBoxColumn { Name = "Ad", DataPropertyName = "Ad", HeaderText = "Ürün adı", FillWeight = 180 },
             new DataGridViewTextBoxColumn { Name = "MarkaAdi", DataPropertyName = "MarkaAdi", HeaderText = "Marka adı", FillWeight = 110 },
-            new DataGridViewTextBoxColumn { Name = "Fiyat", DataPropertyName = "Fiyat", HeaderText = "Fiyat (TL)", FillWeight = 90,
-                DefaultCellStyle = new DataGridViewCellStyle { Format = "N2", Alignment = DataGridViewContentAlignment.MiddleRight } },
+            new DataGridViewTextBoxColumn { Name = "Fiyat", DataPropertyName = "Fiyat", HeaderText = "Fiyat", FillWeight = 90,
+                DefaultCellStyle = new DataGridViewCellStyle { Format = Arayuz.Para, Alignment = DataGridViewContentAlignment.MiddleRight } },
             new DataGridViewTextBoxColumn { Name = "Stok", DataPropertyName = "Stok", HeaderText = "Stok", FillWeight = 60,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight } });
     }
 
     private void FrmUrunler_Load(object? sender, EventArgs e)
     {
+        if (DesignMode)
+            return;
         MarkalariYukle();
         UrunleriListele();
     }
@@ -192,13 +198,12 @@ public partial class FrmUrunler : Form
 
     private void dgvUrunler_DataBindingComplete(object? sender, DataGridViewBindingCompleteEventArgs e)
     {
-        XmlWriterTraceListenerq
         foreach (DataGridViewRow satir in dgvUrunler.Rows)
         {
             bool kritikStok = satir.Cells["Stok"].Value is int stok && stok < 10;
-            satir.DefaultCellStyle.BackColor = kritikStok ? Color.MistyRose : Color.White;
-            satir.DefaultCellStyle.SelectionBackColor = kritikStok ? Color.LightCoral : SystemColors.Highlight;
-            satir.DefaultCellStyle.SelectionForeColor = kritikStok ? Color.Black : SystemColors.HighlightText;
+            satir.DefaultCellStyle.BackColor = kritikStok ? Color.MistyRose : Color.Empty;
+            satir.DefaultCellStyle.SelectionBackColor = kritikStok ? Color.LightCoral : Color.Empty;
+            satir.DefaultCellStyle.SelectionForeColor = kritikStok ? Color.Black : Color.Empty;
         }
     }
 }

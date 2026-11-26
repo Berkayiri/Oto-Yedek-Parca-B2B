@@ -31,6 +31,6 @@ internal static class Program
             return;
         }
 
-        Application.Run(new FrmUrunler());
+        Application.Run(new FrmAna());
     }
 }

@@ -1,4 +1,4 @@
-﻿#nullable disable
+#nullable disable
 
 namespace OtoParcaB2B;
 
@@ -169,7 +169,7 @@ partial class FrmUrunler
         // 
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1000, 635);
+        Size = new Size(1000, 635);
         Controls.Add(lblBaslik);
         Controls.Add(lblAra);
         Controls.Add(txtAra);
@@ -183,10 +183,7 @@ partial class FrmUrunler
         Controls.Add(btnSil);
         Controls.Add(lblKritikStok);
         Controls.Add(lblKayitSayisi);
-        MinimumSize = new Size(850, 480);
         Name = "FrmUrunler";
-        StartPosition = FormStartPosition.CenterScreen;
-        Text = "ParçaHattı B2B - Ürün Kataloğu";
         Load += FrmUrunler_Load;
         ((System.ComponentModel.ISupportInitialize)dgvUrunler).EndInit();
         ResumeLayout(false);

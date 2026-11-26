@@ -1,4 +1,4 @@
-﻿namespace OtoParcaB2B
+namespace OtoParcaB2B
 {
     public static class Seeder
     {
@@ -22,8 +22,8 @@
             );
 
             db.Bayiler.AddRange(
-                new Bayi { FirmaAdi = "Yılmaz Oto Parça", Sehir = "Aydın", Telefon = "0256 000 00 00" },
-                new Bayi { FirmaAdi = "Demir Otomativ", Sehir = "Manisa", Telefon = "0236 000 00 00" }
+                new Bayi { BayiKodu = "DEMO-01", Unvan = "Yılmaz Oto Parça", Sehir = "Aydın", Telefon = "0256 000 00 00" },
+                new Bayi { BayiKodu = "DEMO-02", Unvan = "Demir Otomativ", Sehir = "Manisa", Telefon = "0236 000 00 00" }
             );
 
             db.SaveChanges(); 
