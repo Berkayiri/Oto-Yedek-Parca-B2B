@@ -44,10 +44,11 @@ public class SiparisServisi(AppDbContext db)
         if (siparis.ToplamTutar > EnYuksekTutar)
             throw new IslemUyarisi("Sipariş toplamı kaydedilebilecek tutarı aşıyor.");
 
-        foreach (var kalem in siparis.Kalemler)
-            kalem.Urun.Stok -= kalem.Adet;
-
         db.Siparisler.Add(siparis);
+        var stokServisi = new StokServisi(db);
+        foreach (var kalem in siparis.Kalemler)
+            stokServisi.HareketEkle(kalem.Urun, -kalem.Adet, "Sipariş çıkışı", siparis, tarih);
+
         new CariServisi(db).SiparisHareketiEkle(siparis, CariHareketTipi.Borc, tarih);
         db.SaveChanges();
         return siparis;
@@ -69,8 +70,11 @@ public class SiparisServisi(AppDbContext db)
         {
             if (siparis.Kalemler.Any(k => k.Urun.Stok > int.MaxValue - k.Adet))
                 throw new IslemUyarisi("Stok sınırı aşıldığı için sipariş iptal edilemedi.");
+            var stokServisi = new StokServisi(db);
+            var tarih = DateTime.Now;
             foreach (var kalem in siparis.Kalemler)
-                kalem.Urun.Stok += kalem.Adet;
+                stokServisi.HareketEkle(kalem.Urun, kalem.Adet, "Sipariş iptal iadesi", siparis, tarih);
+            new CariServisi(db).SiparisHareketiEkle(siparis, CariHareketTipi.Alacak, tarih);
         }
 
         siparis.Durum = yeniDurum;

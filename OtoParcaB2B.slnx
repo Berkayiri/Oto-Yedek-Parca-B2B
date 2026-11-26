@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="OtoParcaB2B.csproj" />
+  <Project Path="OtoParcaB2B.Tests/OtoParcaB2B.Tests.csproj" />
 </Solution>
