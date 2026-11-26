@@ -27,6 +27,7 @@ public class FrmAna : Form
             Text = "ParçaHattı B2B", Font = new Font("Segoe UI", 14, FontStyle.Bold),
             ForeColor = Color.White, Size = new Size(165, 65), TextAlign = ContentAlignment.MiddleCenter
         });
+        MenuEkle("Ana Sayfa", () => new UcAnaSayfa());
         MenuEkle("Ürünler", () => new FrmUrunler());
         MenuEkle("Bayiler", () => new UcBayiler());
         MenuEkle("Siparişler", () => new UcSiparisler());
