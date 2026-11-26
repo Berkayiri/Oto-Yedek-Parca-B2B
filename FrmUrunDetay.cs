@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 
 namespace OtoParcaB2B;
@@ -6,6 +6,7 @@ namespace OtoParcaB2B;
 public partial class FrmUrunDetay : Form
 {
     private readonly int? urunId;
+    private int ilkStok;
 
    
     public FrmUrunDetay() : this(null)
@@ -21,6 +22,8 @@ public partial class FrmUrunDetay : Form
         nudFiyat.Minimum = -9999999999999999.99m;
         nudStok.Maximum = int.MaxValue;
         nudStok.Minimum = int.MinValue;
+        BackColor = Arayuz.Zemin;
+        Arayuz.DugmeStili(btnKaydet);
         Text = urunId.HasValue ? "Ürün Düzenle" : "Ürün Ekle";
     }
 
@@ -59,7 +62,8 @@ public partial class FrmUrunDetay : Form
                 txtUrunKodu.Text = urun.UrunKodu;
                 txtAd.Text = urun.Ad;
                 nudFiyat.Value = urun.Fiyat;
-                nudStok.Value = urun.Stok;
+                ilkStok = urun.Stok;
+                nudStok.Value = ilkStok;
                 cmbMarka.SelectedValue = urun.MarkaId;
             }
         }
@@ -176,7 +180,17 @@ public partial class FrmUrunDetay : Form
             urun.UrunKodu = urunKodu;
             urun.Ad = txtAd.Text.Trim();
             urun.Fiyat = nudFiyat.Value;
-            urun.Stok = (int)nudStok.Value;
+            int istenenStok = (int)nudStok.Value;
+            if (istenenStok != ilkStok)
+            {
+                if (urun.Stok != ilkStok)
+                {
+                    Arayuz.Uyari(this, "Stok başka bir işlemde değişti. Formu yeniden açıp güncel stoku kontrol edin.");
+                    return;
+                }
+                new StokServisi(db).HareketEkle(urun, istenenStok - ilkStok,
+                    urunId.HasValue ? "Katalog stok düzeltmesi" : "Ürün açılış stoku");
+            }
             urun.MarkaId = markaId;
             db.SaveChanges(); // Ekleme veya değişiklikler tek seferde veritabanına yazılır.
 

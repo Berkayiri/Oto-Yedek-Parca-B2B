@@ -15,8 +15,12 @@ namespace OtoParcaB2B
         public DbSet<Siparis> Siparisler { get; set; }
         public DbSet<SiparisKalemi> SiparisKalemleri { get; set; }
 
+        public DbSet<StokHareketi> StokHareketleri { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<StokHareketi>().HasOne(h => h.Urun).WithMany().OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<StokHareketi>().HasOne(h => h.Siparis).WithMany().OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Siparis>().HasOne(s => s.Bayi).WithMany().OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<SiparisKalemi>().HasOne(k => k.Urun).WithMany().OnDelete(DeleteBehavior.Restrict);
         }

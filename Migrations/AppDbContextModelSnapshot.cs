@@ -169,6 +169,43 @@ namespace OtoParcaB2B.Migrations
                     b.ToTable("SiparisKalemleri");
                 });
 
+            modelBuilder.Entity("OtoParcaB2B.StokHareketi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("HareketTipi")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Miktar")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SiparisId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UrunId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiparisId");
+
+                    b.HasIndex("UrunId", "Tarih");
+
+                    b.ToTable("StokHareketleri");
+                });
+
             modelBuilder.Entity("OtoParcaB2B.Urun", b =>
                 {
                     b.Property<int>("Id")
@@ -223,6 +260,24 @@ namespace OtoParcaB2B.Migrations
                         .HasForeignKey("SiparisId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("OtoParcaB2B.Urun", "Urun")
+                        .WithMany()
+                        .HasForeignKey("UrunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Siparis");
+
+                    b.Navigation("Urun");
+                });
+
+            modelBuilder.Entity("OtoParcaB2B.StokHareketi", b =>
+                {
+                    b.HasOne("OtoParcaB2B.Siparis", "Siparis")
+                        .WithMany()
+                        .HasForeignKey("SiparisId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("OtoParcaB2B.Urun", "Urun")
                         .WithMany()
