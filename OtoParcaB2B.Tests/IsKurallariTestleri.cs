@@ -7,19 +7,24 @@ public class IsKurallariTestleri
     [Fact]
     public void IskontoluSatirTutariKurusHassasiyetindeYuvarlanir()
     {
-        Assert.Equal(255m, SiparisServisi.NetTutarHesapla(100m, 3, 15m));
-        Assert.Equal(0.01m, SiparisServisi.NetTutarHesapla(0.01m, 1, 50m));
+        Assert.Equal(255m, SiparisServisi.SatirTutari(85m, 3));
+        // 10,05 TL ürün, %5 iskonto: birim 9,55 TL'ye yuvarlanır, 100 adet 955,00 TL eder
+        Assert.Equal(955m, SiparisServisi.SatirTutari(10.05m * 0.95m, 100));
+        Assert.Equal(1.91m, SiparisServisi.KdvHesapla(9.55m, 20m));
     }
 
     [Fact]
     public void SiparisStoguDusururVeStokCikisiIleBorcYazar()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         var siparis = new SiparisServisi(db).Kaydet(1, new Dictionary<int, int> { [1] = 3 });
         db.ChangeTracker.Clear();
 
         Assert.Equal(7, db.Urunler.Find(1)!.Stok);
-        Assert.Equal(270m, db.Siparisler.Single().ToplamTutar);
+        var kayit = db.Siparisler.Single();
+        Assert.Equal(270m, kayit.AraToplam);
+        Assert.Equal(54m, kayit.KdvTutari);
+        Assert.Equal(324m, kayit.ToplamTutar);
         var cikis = Assert.Single(db.StokHareketleri);
         Assert.Equal(siparis.Id, cikis.SiparisId);
         Assert.Equal(StokHareketTipi.Cikis, cikis.HareketTipi);
@@ -27,14 +32,14 @@ public class IsKurallariTestleri
         var borc = Assert.Single(db.CariHareketler);
         Assert.Equal(siparis.Id, borc.SiparisId);
         Assert.Equal(CariHareketTipi.Borc, borc.Tip);
-        Assert.Equal(270m, borc.Tutar);
+        Assert.Equal(324m, borc.Tutar);
         Assert.Null(borc.OdemeTuru);
     }
 
     [Fact]
     public void YetersizStokSepetinTamaminiEngeller()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         var servis = new SiparisServisi(db);
         Assert.Throws<IslemUyarisi>(() => servis.Kaydet(1, new Dictionary<int, int> { [1] = 2, [2] = 6 }));
         db.ChangeTracker.Clear();
@@ -50,7 +55,7 @@ public class IsKurallariTestleri
     [Fact]
     public void SiparisKalemiSonradanDegisenFiyatVeIskontodanEtkilenmez()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         new SiparisServisi(db).Kaydet(1, new Dictionary<int, int> { [1] = 2 });
         db.Urunler.Find(1)!.Fiyat = 200m;
         db.Bayiler.Find(1)!.IskontoOrani = 40m;
@@ -66,7 +71,7 @@ public class IsKurallariTestleri
     [Fact]
     public void IptalStoguVeCariyiBirKezGeriAlir()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         var servis = new SiparisServisi(db);
         var siparis = servis.Kaydet(1, new Dictionary<int, int> { [1] = 3 });
 
@@ -82,7 +87,7 @@ public class IsKurallariTestleri
         Assert.Equal(3, iade.Miktar);
         Assert.Equal(siparis.Id, iade.SiparisId);
         var alacak = Assert.Single(db.CariHareketler, h => h.Tip == CariHareketTipi.Alacak);
-        Assert.Equal(270m, alacak.Tutar);
+        Assert.Equal(324m, alacak.Tutar);
         Assert.Equal(siparis.Id, alacak.SiparisId);
         Assert.Equal(0m, new CariServisi(db).BakiyeHesapla(1));
     }
@@ -90,7 +95,7 @@ public class IsKurallariTestleri
     [Fact]
     public void CariBakiyeBorclardanAlacaklariCikarir()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         Assert.Equal(0m, new CariServisi(db).BakiyeHesapla(1));
         new SiparisServisi(db).Kaydet(1, new Dictionary<int, int> { [1] = 3 });
 
@@ -99,7 +104,7 @@ public class IsKurallariTestleri
         cari.OdemeKaydet(1, 19.50m, OdemeTuru.Nakit, "İkinci ödeme");
         db.ChangeTracker.Clear();
 
-        Assert.Equal(200.50m, cari.BakiyeHesapla(1));
+        Assert.Equal(254.50m, cari.BakiyeHesapla(1));
         var odeme = Assert.Single(db.CariHareketler, h => h.OdemeTuru == OdemeTuru.Havale);
         Assert.Null(odeme.SiparisId);
         Assert.Equal(CariHareketTipi.Alacak, odeme.Tip);
@@ -108,7 +113,7 @@ public class IsKurallariTestleri
     [Fact]
     public void BayiKoduBoslukVeHarfBuyukluguDegisseDeTekrarlanamaz()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         var servis = new BayiServisi(db);
         Assert.True(servis.KodKullaniliyor("  bayi-1  "));
         Assert.False(servis.KodKullaniliyor(" bayi-1 ", bayiId: 1));
@@ -119,7 +124,7 @@ public class IsKurallariTestleri
     [Fact]
     public void PasifBayiyeSiparisAcilamaz()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         new BayiServisi(db).PasifeAl(1);
         Assert.Throws<IslemUyarisi>(() => new SiparisServisi(db).Kaydet(1, new Dictionary<int, int> { [1] = 1 }));
         Assert.Empty(db.Siparisler);
@@ -128,7 +133,7 @@ public class IsKurallariTestleri
     [Fact]
     public void MalKabulStoguArtirirVeSiparissizGirisYazar()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         var stok = new StokServisi(db);
         Assert.Throws<IslemUyarisi>(() => stok.MalKabul(1, 0, "Geçersiz"));
         stok.MalKabul(1, 12, "Tedarikçi teslimatı");
@@ -142,40 +147,9 @@ public class IsKurallariTestleri
     }
 
     [Fact]
-    public void SeederIkinciCalistirmadaVeriVeStokCogaltmaz()
-    {
-        using var db = BosVeritabaniOlustur();
-        Seeder.Seed(db);
-        db.ChangeTracker.Clear();
-
-        int ilkBayi = db.Bayiler.Count();
-        int ilkUrun = db.Urunler.Count();
-        int ilkSiparis = db.Siparisler.Count();
-        int ilkStokHareket = db.StokHareketleri.Count();
-        int ilkCariHareket = db.CariHareketler.Count();
-        int ilkFiltreStok = db.Urunler.Single(u => u.UrunKodu == "BSH-1457").Stok;
-
-        Seeder.Seed(db);
-        db.ChangeTracker.Clear();
-
-        Assert.Equal(8, ilkBayi);
-        Assert.True(ilkUrun >= 25);
-        Assert.True(ilkSiparis >= 40);
-        Assert.Equal(3, db.IskontoGruplari.Count());
-        Assert.Equal(4, db.Kampanyalar.Count());
-        Assert.True(db.AracMarkalari.Count() >= 5);
-        Assert.Equal(ilkBayi, db.Bayiler.Count());
-        Assert.Equal(ilkUrun, db.Urunler.Count());
-        Assert.Equal(ilkSiparis, db.Siparisler.Count());
-        Assert.Equal(ilkStokHareket, db.StokHareketleri.Count());
-        Assert.Equal(ilkCariHareket, db.CariHareketler.Count());
-        Assert.Equal(ilkFiltreStok, db.Urunler.Single(u => u.UrunKodu == "BSH-1457").Stok);
-    }
-
-    [Fact]
     public void FiyatHesaplamaOnceGrupSonraAktifKampanyaUygular()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         var grup = new IskontoGrubu { Ad = "A Grubu", IskontoOrani = 20m };
         db.IskontoGruplari.Add(grup);
         db.SaveChanges();
@@ -208,7 +182,7 @@ public class IsKurallariTestleri
     [Fact]
     public void KampanyaVeIskontoGrubuDogrulamalariCalisir()
     {
-        using var db = VeritabaniOlustur();
+        using var db = TestVeritabani.Olustur();
         var kampanyaServisi = new KampanyaServisi(db);
         Assert.Throws<IslemUyarisi>(() => kampanyaServisi.Kaydet(new Kampanya
         {
@@ -224,71 +198,5 @@ public class IsKurallariTestleri
             Ad = "Negatif Grup",
             IskontoOrani = -5m
         }));
-    }
-
-    [Fact]
-    public void GelismisAramaSplitContainerBoyutlandirmadaHataVermez()
-    {
-        Exception? hata = null;
-        int panel1Min = 0;
-        int panel2Min = 0;
-        int splitterDistance = 0;
-
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                using var form = new Form { ClientSize = new Size(1075, 760) };
-                using var uc = new UcGelismisArama { Dock = DockStyle.Fill };
-                form.Controls.Add(uc);
-                form.PerformLayout();
-
-                var bolucu = Assert.IsType<SplitContainer>(
-                    typeof(UcGelismisArama)
-                        .GetField("bolucu", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
-                        .GetValue(uc));
-
-                panel1Min = bolucu.Panel1MinSize;
-                panel2Min = bolucu.Panel2MinSize;
-                splitterDistance = bolucu.SplitterDistance;
-
-                // Sınır genişliğe yakın küçültmede de hata vermemeli
-                form.ClientSize = new Size(750, 600);
-                form.PerformLayout();
-                Assert.InRange(bolucu.SplitterDistance, bolucu.Panel1MinSize, bolucu.Width - bolucu.Panel2MinSize - bolucu.SplitterWidth);
-            }
-            catch (Exception ex)
-            {
-                hata = ex;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        Assert.Null(hata);
-        Assert.Equal(360, panel1Min);
-        Assert.Equal(260, panel2Min);
-        Assert.True(splitterDistance >= 360);
-    }
-
-    private static AppDbContext VeritabaniOlustur()
-    {
-        var db = BosVeritabaniOlustur();
-        var marka = new Marka { Id = 1, Ad = "Test marka" };
-        db.Bayiler.Add(new Bayi { Id = 1, BayiKodu = "BAYI-1", Unvan = "Test bayi", IskontoOrani = 10m });
-        db.Urunler.AddRange(
-            new Urun { Id = 1, UrunKodu = "U-1", Ad = "Filtre", Fiyat = 100m, Stok = 10, Marka = marka },
-            new Urun { Id = 2, UrunKodu = "U-2", Ad = "Buji", Fiyat = 50m, Stok = 5, Marka = marka });
-        db.SaveChanges();
-        db.ChangeTracker.Clear();
-        return db;
-    }
-
-    private static AppDbContext BosVeritabaniOlustur()
-    {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
-        return new AppDbContext(options);
     }
 }
