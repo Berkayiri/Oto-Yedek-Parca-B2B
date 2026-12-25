@@ -75,6 +75,11 @@ namespace OtoParcaB2B.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Adres")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<bool>("Aktif")
                         .HasColumnType("bit");
 
@@ -95,6 +100,10 @@ namespace OtoParcaB2B.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<decimal>("RiskLimiti")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Sehir")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -109,6 +118,16 @@ namespace OtoParcaB2B.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VergiDairesi")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("VergiNo")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
 
                     b.Property<string>("YetkiliKisi")
                         .IsRequired()
@@ -168,6 +187,57 @@ namespace OtoParcaB2B.Migrations
                     b.ToTable("CariHareketler");
                 });
 
+            modelBuilder.Entity("OtoParcaB2B.FirmaAyari", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Adres")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Eposta")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("FirmaAdi")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Telefon")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("VarsayilanKdvOrani")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("VarsayilanRiskLimiti")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("VergiDairesi")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("VergiNo")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FirmaAyarlari");
+                });
+
             modelBuilder.Entity("OtoParcaB2B.IskontoGrubu", b =>
                 {
                     b.Property<int>("Id")
@@ -196,6 +266,39 @@ namespace OtoParcaB2B.Migrations
                         .IsUnique();
 
                     b.ToTable("IskontoGruplari");
+                });
+
+            modelBuilder.Entity("OtoParcaB2B.IslemKaydi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Konu")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tarih");
+
+                    b.ToTable("IslemKayitlari");
                 });
 
             modelBuilder.Entity("OtoParcaB2B.Kampanya", b =>
@@ -253,6 +356,73 @@ namespace OtoParcaB2B.Migrations
                     b.ToTable("KampanyaUrunler");
                 });
 
+            modelBuilder.Entity("OtoParcaB2B.Kategori", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ad")
+                        .IsUnique();
+
+                    b.ToTable("Kategoriler");
+                });
+
+            modelBuilder.Entity("OtoParcaB2B.Kullanici", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdSoyad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("HataliGiris")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("KilitBitis")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("Rol")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SifreOzeti")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("SonGiris")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KullaniciAdi")
+                        .IsUnique();
+
+                    b.ToTable("Kullanicilar");
+                });
+
             modelBuilder.Entity("OtoParcaB2B.Marka", b =>
                 {
                     b.Property<int>("Id")
@@ -279,12 +449,40 @@ namespace OtoParcaB2B.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal>("AraToplam")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("BayiId")
                         .HasColumnType("int");
 
                     b.Property<int>("Durum")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
+
+                    b.Property<string>("KargoFirmasi")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("KargoTakipNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Kaydeden")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal>("KdvTutari")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Notlar")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("SiparisNo")
                         .IsRequired()
@@ -323,9 +521,21 @@ namespace OtoParcaB2B.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int>("IadeAdedi")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<decimal>("IskontoOrani")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("KdvOrani")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("KdvTutari")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("NetTutar")
                         .HasPrecision(18, 2)
@@ -397,6 +607,11 @@ namespace OtoParcaB2B.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("DigerOemNolar")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<decimal>("Fiyat")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -404,6 +619,16 @@ namespace OtoParcaB2B.Migrations
                     b.Property<string>("GorselYolu")
                         .HasMaxLength(260)
                         .HasColumnType("nvarchar(260)");
+
+                    b.Property<int?>("KategoriId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("KdvOrani")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("KritikStok")
+                        .HasColumnType("int");
 
                     b.Property<int>("MarkaId")
                         .HasColumnType("int");
@@ -417,6 +642,11 @@ namespace OtoParcaB2B.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<string>("RafNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("Stok")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
@@ -428,7 +658,14 @@ namespace OtoParcaB2B.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("KategoriId");
+
                     b.HasIndex("MarkaId");
+
+                    b.HasIndex("OemNo");
+
+                    b.HasIndex("UrunKodu")
+                        .IsUnique();
 
                     b.ToTable("Urunler");
                 });
@@ -576,11 +813,18 @@ namespace OtoParcaB2B.Migrations
 
             modelBuilder.Entity("OtoParcaB2B.Urun", b =>
                 {
+                    b.HasOne("OtoParcaB2B.Kategori", "Kategori")
+                        .WithMany()
+                        .HasForeignKey("KategoriId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("OtoParcaB2B.Marka", "Marka")
                         .WithMany()
                         .HasForeignKey("MarkaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Kategori");
 
                     b.Navigation("Marka");
                 });
