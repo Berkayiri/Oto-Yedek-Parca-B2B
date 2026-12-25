@@ -26,6 +26,8 @@ public class UcSiparisler : UserControl
                 e.Value = SiparisGorunumu.DurumAdi(deger);
                 e.FormattingApplied = true;
                 e.CellStyle.BackColor = SiparisGorunumu.DurumRengi(deger);
+                e.CellStyle.ForeColor = SiparisGorunumu.DurumYaziRengi(deger);
+                e.CellStyle.Font = Tema.FontKalin;
             }
         };
     }
@@ -57,6 +59,7 @@ public class UcSiparisler : UserControl
         {
             durum.SelectedIndex = 0;
             Listele();
+            Arayuz.Basari(this, $"Sipariş kaydedildi: {form.KaydedilenSiparisNo}");
         }
     }
 

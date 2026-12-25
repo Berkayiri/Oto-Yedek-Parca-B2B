@@ -147,14 +147,129 @@ public class IsKurallariTestleri
         using var db = BosVeritabaniOlustur();
         Seeder.Seed(db);
         db.ChangeTracker.Clear();
+
+        int ilkBayi = db.Bayiler.Count();
+        int ilkUrun = db.Urunler.Count();
+        int ilkSiparis = db.Siparisler.Count();
+        int ilkStokHareket = db.StokHareketleri.Count();
+        int ilkCariHareket = db.CariHareketler.Count();
+        int ilkFiltreStok = db.Urunler.Single(u => u.UrunKodu == "BSH-1457").Stok;
+
         Seeder.Seed(db);
         db.ChangeTracker.Clear();
 
-        Assert.Equal(8, db.Bayiler.Count());
-        Assert.Equal(3, db.Siparisler.Count());
-        Assert.Equal(5, db.StokHareketleri.Count());
-        Assert.Equal(5, db.CariHareketler.Count());
-        Assert.Equal(50, db.Urunler.Single(u => u.UrunKodu == "BSH-1457").Stok);
+        Assert.Equal(8, ilkBayi);
+        Assert.True(ilkUrun >= 25);
+        Assert.True(ilkSiparis >= 40);
+        Assert.Equal(3, db.IskontoGruplari.Count());
+        Assert.Equal(4, db.Kampanyalar.Count());
+        Assert.True(db.AracMarkalari.Count() >= 5);
+        Assert.Equal(ilkBayi, db.Bayiler.Count());
+        Assert.Equal(ilkUrun, db.Urunler.Count());
+        Assert.Equal(ilkSiparis, db.Siparisler.Count());
+        Assert.Equal(ilkStokHareket, db.StokHareketleri.Count());
+        Assert.Equal(ilkCariHareket, db.CariHareketler.Count());
+        Assert.Equal(ilkFiltreStok, db.Urunler.Single(u => u.UrunKodu == "BSH-1457").Stok);
+    }
+
+    [Fact]
+    public void FiyatHesaplamaOnceGrupSonraAktifKampanyaUygular()
+    {
+        using var db = VeritabaniOlustur();
+        var grup = new IskontoGrubu { Ad = "A Grubu", IskontoOrani = 20m };
+        db.IskontoGruplari.Add(grup);
+        db.SaveChanges();
+
+        var bayi = db.Bayiler.Find(1)!;
+        bayi.IskontoGrubuId = grup.Id;
+        var kampanya = new Kampanya
+        {
+            Ad = "Aktif Kampanya",
+            BaslangicTarihi = DateTime.Today.AddDays(-1),
+            BitisTarihi = DateTime.Today.AddDays(5),
+            IndirimOrani = 10m,
+            Aktif = true,
+            KampanyaUrunler = [new KampanyaUrun { UrunId = 1 }]
+        };
+        db.Kampanyalar.Add(kampanya);
+        db.SaveChanges();
+        db.ChangeTracker.Clear();
+
+        var sonuc = new FiyatHesaplamaServisi(db).Hesapla(1, 1);
+        Assert.Equal(100m, sonuc.ListeFiyati);
+        Assert.Equal(20m, sonuc.BayiIskontoOrani);
+        Assert.Equal(80m, sonuc.GrupSonrasiFiyat);
+        Assert.Equal(10m, sonuc.KampanyaIndirimOrani);
+        Assert.Equal(72m, sonuc.NetFiyat);
+        Assert.Equal(28m, sonuc.ToplamIndirimOrani);
+        Assert.True(sonuc.KampanyaVar);
+    }
+
+    [Fact]
+    public void KampanyaVeIskontoGrubuDogrulamalariCalisir()
+    {
+        using var db = VeritabaniOlustur();
+        var kampanyaServisi = new KampanyaServisi(db);
+        Assert.Throws<IslemUyarisi>(() => kampanyaServisi.Kaydet(new Kampanya
+        {
+            Ad = "Hatalı Tarih",
+            BaslangicTarihi = DateTime.Today.AddDays(5),
+            BitisTarihi = DateTime.Today,
+            IndirimOrani = 10m
+        }, [1]));
+
+        var grupServisi = new IskontoGrubuServisi(db);
+        Assert.Throws<IslemUyarisi>(() => grupServisi.Kaydet(new IskontoGrubu
+        {
+            Ad = "Negatif Grup",
+            IskontoOrani = -5m
+        }));
+    }
+
+    [Fact]
+    public void GelismisAramaSplitContainerBoyutlandirmadaHataVermez()
+    {
+        Exception? hata = null;
+        int panel1Min = 0;
+        int panel2Min = 0;
+        int splitterDistance = 0;
+
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var form = new Form { ClientSize = new Size(1075, 760) };
+                using var uc = new UcGelismisArama { Dock = DockStyle.Fill };
+                form.Controls.Add(uc);
+                form.PerformLayout();
+
+                var bolucu = Assert.IsType<SplitContainer>(
+                    typeof(UcGelismisArama)
+                        .GetField("bolucu", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                        .GetValue(uc));
+
+                panel1Min = bolucu.Panel1MinSize;
+                panel2Min = bolucu.Panel2MinSize;
+                splitterDistance = bolucu.SplitterDistance;
+
+                // Sınır genişliğe yakın küçültmede de hata vermemeli
+                form.ClientSize = new Size(750, 600);
+                form.PerformLayout();
+                Assert.InRange(bolucu.SplitterDistance, bolucu.Panel1MinSize, bolucu.Width - bolucu.Panel2MinSize - bolucu.SplitterWidth);
+            }
+            catch (Exception ex)
+            {
+                hata = ex;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(hata);
+        Assert.Equal(360, panel1Min);
+        Assert.Equal(260, panel2Min);
+        Assert.True(splitterDistance >= 360);
     }
 
     private static AppDbContext VeritabaniOlustur()

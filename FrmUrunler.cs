@@ -22,10 +22,11 @@ public partial class FrmUrunler : UserControl
     {
         dgvUrunler.Columns.AddRange(
             new DataGridViewTextBoxColumn { Name = "Id", DataPropertyName = "Id", Visible = false },
-            new DataGridViewTextBoxColumn { Name = "UrunKodu", DataPropertyName = "UrunKodu", HeaderText = "Parça kodu", FillWeight = 110 },
-            new DataGridViewTextBoxColumn { Name = "Ad", DataPropertyName = "Ad", HeaderText = "Ürün adı", FillWeight = 180 },
-            new DataGridViewTextBoxColumn { Name = "MarkaAdi", DataPropertyName = "MarkaAdi", HeaderText = "Marka adı", FillWeight = 110 },
-            new DataGridViewTextBoxColumn { Name = "Fiyat", DataPropertyName = "Fiyat", HeaderText = "Fiyat", FillWeight = 90,
+            new DataGridViewTextBoxColumn { Name = "UrunKodu", DataPropertyName = "UrunKodu", HeaderText = "Parça kodu", FillWeight = 100 },
+            new DataGridViewTextBoxColumn { Name = "Ad", DataPropertyName = "Ad", HeaderText = "Ürün adı", FillWeight = 175 },
+            new DataGridViewTextBoxColumn { Name = "OemNo", DataPropertyName = "OemNo", HeaderText = "OEM No", FillWeight = 105 },
+            new DataGridViewTextBoxColumn { Name = "MarkaAdi", DataPropertyName = "MarkaAdi", HeaderText = "Marka adı", FillWeight = 100 },
+            new DataGridViewTextBoxColumn { Name = "Fiyat", DataPropertyName = "Fiyat", HeaderText = "Liste fiyatı", FillWeight = 90,
                 DefaultCellStyle = new DataGridViewCellStyle { Format = Arayuz.Para, Alignment = DataGridViewContentAlignment.MiddleRight } },
             new DataGridViewTextBoxColumn { Name = "Stok", DataPropertyName = "Stok", HeaderText = "Stok", FillWeight = 60,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight } });
@@ -75,8 +76,7 @@ public partial class FrmUrunler : UserControl
             string aranan = txtAra.Text.Trim();
             if (aranan.Length > 0)
             {
-     
-                sorgu = sorgu.Where(u => u.UrunKodu.Contains(aranan) || u.Ad.Contains(aranan));
+                sorgu = sorgu.Where(u => u.UrunKodu.Contains(aranan) || u.Ad.Contains(aranan) || u.OemNo.Contains(aranan));
             }
             if (cmbMarka.SelectedValue is int markaId && markaId != 0)
                 sorgu = sorgu.Where(u => u.MarkaId == markaId);
@@ -84,7 +84,7 @@ public partial class FrmUrunler : UserControl
             var urunler = sorgu.OrderBy(u => u.UrunKodu)
                 .Select(u => new
                 {
-                    u.Id, u.UrunKodu, u.Ad,
+                    u.Id, u.UrunKodu, u.Ad, u.OemNo,
                     MarkaAdi = u.Marka == null ? "" : u.Marka.Ad,
                     u.Fiyat, u.Stok
                 }).ToList();
@@ -136,7 +136,10 @@ public partial class FrmUrunler : UserControl
     {
         using var form = new FrmUrunDetay();
         if (form.ShowDialog(this) == DialogResult.OK)
-            UrunleriListele();  
+        {
+            UrunleriListele();
+            Arayuz.Basari(this, "Yeni ürün eklendi.");
+        }
     }
 
     private void btnDuzenle_Click(object? sender, EventArgs e)
@@ -144,14 +147,16 @@ public partial class FrmUrunler : UserControl
         int? urunId = SeciliUrunId();
         if (!urunId.HasValue)
         {
-            MessageBox.Show(this, "Lütfen düzenlenecek ürünü seçin.", "Ürün seçimi",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Arayuz.Uyari(this, "Lütfen düzenlenecek ürünü seçin.");
             return;
         }
         
         using var form = new FrmUrunDetay(urunId.Value);
         if (form.ShowDialog(this) == DialogResult.OK)
+        {
             UrunleriListele();
+            Arayuz.Basari(this, "Ürün bilgileri güncellendi.");
+        }
     }
 
     private void btnSil_Click(object? sender, EventArgs e)
@@ -159,40 +164,24 @@ public partial class FrmUrunler : UserControl
         int? urunId = SeciliUrunId();
         if (!urunId.HasValue)
         {
-            MessageBox.Show(this, "Lütfen silinecek ürünü seçin.", "Ürün seçimi",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Arayuz.Uyari(this, "Lütfen silinecek ürünü seçin.");
             return;
         }
         string? urunKodu = dgvUrunler.CurrentRow?.Cells["UrunKodu"].Value?.ToString();
-        if (MessageBox.Show(this, $"{urunKodu} kodlu ürün silinecek. Emin misiniz?", "Silme onayı",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2)
-            != DialogResult.Yes)
+        if (!Arayuz.Onay(this, $"{urunKodu} kodlu ürün silinecek. Emin misiniz?"))
             return;
 
-        try
+        if (Arayuz.Calistir(this, () =>
         {
-            using (var db = new AppDbContext())
-            {
-                var urun = db.Urunler.Find(urunId.Value);
-                if (urun == null)
-                {
-                    MessageBox.Show(this, "Ürün bulunamadı. Daha önce silinmiş olabilir.", "Ürün bulunamadı",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                else
-                {
-                    db.Urunler.Remove(urun);
-                    db.SaveChanges();
-                }
-            }
+            using var db = new AppDbContext();
+            var urun = db.Urunler.Find(urunId.Value)
+                ?? throw new IslemUyarisi("Ürün bulunamadı. Daha önce silinmiş olabilir.");
+            db.Urunler.Remove(urun);
+            db.SaveChanges();
+        }, "Ürün silinemedi. Ürün başka bir kayıtta kullanılıyor olabilir."))
+        {
             UrunleriListele();
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine(ex);
-            MessageBox.Show(this,
-                "Ürün silinemedi. Veritabanı bağlantısını kontrol edin. Ürün başka bir kayıtta kullanılıyor olabilir.",
-                "Silme hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Arayuz.Basari(this, $"{urunKodu} silindi.");
         }
     }
 

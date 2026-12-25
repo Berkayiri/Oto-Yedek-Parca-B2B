@@ -79,6 +79,7 @@ public class UcStok : UserControl
             miktar.Value = 1;
             aciklama.Clear();
             Listele();
+            Arayuz.Basari(this, "Stok girişi kaydedildi.");
         }
     }
 

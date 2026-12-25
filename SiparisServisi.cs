@@ -9,34 +9,51 @@ public class SiparisServisi(AppDbContext db)
     public static decimal NetTutarHesapla(decimal birimFiyat, int adet, decimal iskontoOrani) =>
         Math.Round(birimFiyat * (1m - iskontoOrani / 100m) * adet, 2, MidpointRounding.AwayFromZero);
 
-    public Siparis Kaydet(int bayiId, IReadOnlyDictionary<int, int> sepet, string? siparisNo = null)
+    public Siparis Kaydet(int bayiId, IReadOnlyDictionary<int, int> sepet, string? siparisNo = null, DateTime? siparisTarihi = null)
     {
         if (sepet.Count == 0 || sepet.Values.Any(adet => adet <= 0))
             throw new IslemUyarisi("Sepete adedi sıfırdan büyük en az bir ürün ekleyin.");
 
-        var bayi = db.Bayiler.SingleOrDefault(b => b.Id == bayiId && b.Aktif)
+        // Bayi iskonto grubunu da dahil ederek yüklüyoruz.
+        var bayi = db.Bayiler.Include(b => b.IskontoGrubu)
+            .SingleOrDefault(b => b.Id == bayiId && b.Aktif)
             ?? throw new IslemUyarisi("Sipariş için aktif bir bayi seçin.");
+
         var urunIdleri = sepet.Keys.ToArray();
         var urunler = db.Urunler.Where(u => urunIdleri.Contains(u.Id)).ToDictionary(u => u.Id);
         if (urunler.Count != sepet.Count)
             throw new IslemUyarisi("Sepetteki bir ürün artık bulunamıyor. Sepeti güncelleyin.");
 
-        var tarih = DateTime.Now;
+        var tarih = siparisTarihi ?? DateTime.Now;
+        var aktifKampanyalar = new FiyatHesaplamaServisi(db).AktifKampanyalariGetir(tarih);
+
         var siparis = new Siparis
         {
-            BayiId = bayiId, Tarih = tarih, Durum = SiparisDurumu.Alindi,
+            BayiId = bayiId,
+            Tarih = tarih,
+            Durum = SiparisDurumu.Alindi,
             SiparisNo = siparisNo ?? $"SP-{tarih:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}"
         };
+
         foreach (var (urunId, adet) in sepet)
         {
             var urun = urunler[urunId];
             if (adet > urun.Stok)
                 throw new IslemUyarisi($"{urun.UrunKodu} için stok yetersiz. Kullanılabilir adet {urun.Stok}.");
 
+            // FiyatHesaplamaServisi ile o anki bayi iskonto grubu + aktif kampanya indirimini hesaplıyoruz.
+            var fiyat = FiyatHesaplamaServisi.Hesapla(bayi, urun, aktifKampanyalar);
+            decimal netTutar = fiyat.KampanyaVar
+                ? Math.Round(fiyat.NetFiyat * adet, 2, MidpointRounding.AwayFromZero)
+                : NetTutarHesapla(urun.Fiyat, adet, fiyat.BayiIskontoOrani);
+
             siparis.Kalemler.Add(new SiparisKalemi
             {
-                Urun = urun, Adet = adet, BirimFiyat = urun.Fiyat, IskontoOrani = bayi.IskontoOrani,
-                NetTutar = NetTutarHesapla(urun.Fiyat, adet, bayi.IskontoOrani)
+                Urun = urun,
+                Adet = adet,
+                BirimFiyat = urun.Fiyat,
+                IskontoOrani = fiyat.ToplamIndirimOrani,
+                NetTutar = netTutar
             });
         }
 

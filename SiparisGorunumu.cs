@@ -7,19 +7,30 @@ internal static class SiparisGorunumu
         SiparisDurumu.Alindi => "Alındı",
         SiparisDurumu.Hazirlaniyor => "Hazırlanıyor",
         SiparisDurumu.Kargoda => "Kargoda",
-        SiparisDurumu.TeslimEdildi => "Teslim edildi",
+        SiparisDurumu.TeslimEdildi => "Teslim Edildi",
         SiparisDurumu.Iptal => "İptal",
         _ => durum.ToString()
     };
 
+    // Durum kolonu arka plan renkleri: Alındı mavi, Hazırlanıyor sarı, Kargoda mor, Teslim Edildi yeşil, İptal kırmızımsı
     internal static Color DurumRengi(SiparisDurumu durum) => durum switch
     {
-        SiparisDurumu.Alindi => Color.FromArgb(219, 238, 255),
-        SiparisDurumu.Hazirlaniyor => Color.FromArgb(255, 239, 193),
-        SiparisDurumu.Kargoda => Color.FromArgb(237, 231, 255),
-        SiparisDurumu.TeslimEdildi => Color.FromArgb(215, 245, 234),
-        SiparisDurumu.Iptal => Color.MistyRose,
+        SiparisDurumu.Alindi => Tema.BilgiAcik,
+        SiparisDurumu.Hazirlaniyor => Color.FromArgb(255, 243, 205),
+        SiparisDurumu.Kargoda => Tema.MorAcik,
+        SiparisDurumu.TeslimEdildi => Tema.BasariAcik,
+        SiparisDurumu.Iptal => Tema.HataAcik,
         _ => Color.White
+    };
+
+    internal static Color DurumYaziRengi(SiparisDurumu durum) => durum switch
+    {
+        SiparisDurumu.Alindi => Tema.Bilgi,
+        SiparisDurumu.Hazirlaniyor => Color.FromArgb(166, 108, 0),
+        SiparisDurumu.Kargoda => Tema.Mor,
+        SiparisDurumu.TeslimEdildi => Tema.Basari,
+        SiparisDurumu.Iptal => Tema.Hata,
+        _ => Tema.Metin
     };
 
     internal static void DurumSecenekleri(ComboBox secim, bool tumu = false)

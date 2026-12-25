@@ -4,18 +4,26 @@ namespace OtoParcaB2B;
 
 public class UcBayiler : UserControl
 {
-    private readonly TextBox ara = new() { PlaceholderText = "Kod, unvan, yetkili veya şehir", Width = 230 };
+    private readonly TextBox ara = new() { PlaceholderText = "Kod, unvan, yetkili veya şehir", Width = 230, Font = Tema.FontNormal };
     private readonly DataGridView tablo = Arayuz.Tablo(
-        Arayuz.Kolon("BayiKodu", "Bayi kodu", 85), Arayuz.Kolon("Unvan", "Unvan", 155),
-        Arayuz.Kolon("YetkiliKisi", "Yetkili"), Arayuz.Kolon("Telefon", "Telefon"),
-        Arayuz.Kolon("Eposta", "E-posta", 140), Arayuz.Kolon("Sehir", "Şehir", 75),
-        Arayuz.Kolon("IskontoOrani", "İskonto %", 65, "N2"), Arayuz.Kolon("Durum", "Durum", 65));
+        Arayuz.Kolon("BayiKodu", "Bayi kodu", 80),
+        Arayuz.Kolon("Unvan", "Unvan", 150),
+        Arayuz.Kolon("YetkiliKisi", "Yetkili", 100),
+        Arayuz.Kolon("Telefon", "Telefon", 95),
+        Arayuz.Kolon("Sehir", "Şehir", 75),
+        Arayuz.Kolon("GrupAdi", "İskonto grubu", 105),
+        Arayuz.Kolon("IskontoOrani", "İskonto %", 65, "N2"),
+        Arayuz.Kolon("Durum", "Durum", 65));
 
     public UcBayiler()
     {
-        Arayuz.Sayfa(this, "Bayi Yönetimi", Arayuz.AracCubugu(ara, Arayuz.Dugme("Ara", Listele),
-            Arayuz.Dugme("Yeni bayi", () => DetayAc(null)), Arayuz.Dugme("Düzenle", Duzenle),
-            Arayuz.Dugme("Pasife al", PasifeAl)), tablo);
+        Arayuz.Sayfa(this, "Bayi Yönetimi", Arayuz.AracCubugu(
+            ara,
+            Arayuz.Dugme("Ara", Listele, ikincil: true),
+            Arayuz.Dugme("Yeni bayi", () => DetayAc(null)),
+            Arayuz.Dugme("Düzenle", Duzenle, ikincil: true),
+            Arayuz.Dugme("Pasife al", PasifeAl, ikincil: true)), tablo);
+
         ara.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter)
@@ -26,9 +34,16 @@ public class UcBayiler : UserControl
         };
         tablo.CellFormatting += (_, e) =>
         {
-            if (e.RowIndex >= 0 && tablo.Columns[e.ColumnIndex].Name == "Durum" &&
-                tablo.Rows[e.RowIndex].DataBoundItem is Bayi bayi)
-                e.Value = bayi.Aktif ? "Aktif" : "Pasif";
+            if (e.RowIndex < 0 || e.CellStyle == null)
+                return;
+            if (tablo.Columns[e.ColumnIndex].Name == "Durum" && tablo.Rows[e.RowIndex].DataBoundItem is BayiSatiri satir)
+            {
+                e.Value = satir.Bayi.Aktif ? "Aktif" : "Pasif";
+                e.FormattingApplied = true;
+                e.CellStyle.BackColor = satir.Bayi.Aktif ? Tema.BasariAcik : Tema.GriAcik;
+                e.CellStyle.ForeColor = satir.Bayi.Aktif ? Tema.Basari : Tema.Gri;
+                e.CellStyle.Font = Tema.FontKalin;
+            }
         };
         tablo.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) Duzenle(); };
     }
@@ -44,13 +59,25 @@ public class UcBayiler : UserControl
     {
         using var db = new AppDbContext();
         string metin = ara.Text.Trim();
-        tablo.DataSource = db.Bayiler.AsNoTracking()
+        var liste = db.Bayiler.AsNoTracking()
+            .Include(b => b.IskontoGrubu)
             .Where(b => b.BayiKodu.Contains(metin) || b.Unvan.Contains(metin) ||
                         b.YetkiliKisi.Contains(metin) || b.Sehir.Contains(metin))
-            .OrderBy(b => b.BayiKodu).ToList();
+            .OrderBy(b => b.BayiKodu)
+            .ToList();
+
+        tablo.DataSource = liste.Select(b => new BayiSatiri(
+            b,
+            b.BayiKodu,
+            b.Unvan,
+            b.YetkiliKisi,
+            b.Telefon,
+            b.Sehir,
+            b.IskontoGrubu?.Ad ?? "Özel oran",
+            b.IskontoGrubu?.IskontoOrani ?? b.IskontoOrani)).ToList();
     }, "Bayiler listelenemedi. Veritabanı bağlantısını kontrol edin.");
 
-    private Bayi? SeciliBayi() => tablo.CurrentRow?.DataBoundItem as Bayi;
+    private Bayi? SeciliBayi() => (tablo.CurrentRow?.DataBoundItem as BayiSatiri)?.Bayi;
 
     private void Duzenle()
     {
@@ -67,7 +94,10 @@ public class UcBayiler : UserControl
     {
         using var form = new FrmBayiDetay(bayi);
         if (form.ShowDialog(this) == DialogResult.OK)
+        {
             Listele();
+            Arayuz.Basari(this, bayi == null ? "Yeni bayi kaydedildi." : "Bayi bilgileri güncellendi.");
+        }
     }
 
     private void PasifeAl()
@@ -86,6 +116,13 @@ public class UcBayiler : UserControl
             using var db = new AppDbContext();
             new BayiServisi(db).PasifeAl(bayi.Id);
         }, "Bayi pasife alınamadı."))
+        {
             Listele();
+            Arayuz.Basari(this, $"{bayi.Unvan} pasife alındı.");
+        }
     }
+
+    private sealed record BayiSatiri(
+        Bayi Bayi, string BayiKodu, string Unvan, string YetkiliKisi,
+        string Telefon, string Sehir, string GrupAdi, decimal IskontoOrani);
 }

@@ -29,5 +29,9 @@ public class Bayi
     [Precision(5, 2)]
     public decimal IskontoOrani { get; set; }
 
+    // Bayinin bağlı olduğu iskonto grubu (opsiyonel FK).
+    public int? IskontoGrubuId { get; set; }
+    public IskontoGrubu? IskontoGrubu { get; set; }
+
     public bool Aktif { get; set; } = true;
 }

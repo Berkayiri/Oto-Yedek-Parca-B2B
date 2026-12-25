@@ -88,6 +88,7 @@ public class UcCariHesap : UserControl
             tutar.Value = tutar.Minimum;
             aciklama.Clear();
             Listele();
+            Arayuz.Basari(this, "Ödeme kaydedildi.");
         }
     }
 

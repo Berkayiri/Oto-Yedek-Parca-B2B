@@ -15,7 +15,16 @@ public class BayiServisi(AppDbContext db)
         if (kod.Length is 0 or > 30 || unvan.Length is 0 or > 100)
             throw new IslemUyarisi("Bayi kodu ve unvanı girin. Sınırlar sırasıyla 30 ve 100 karakterdir.");
 
-        if (bilgiler.IskontoOrani is < 0 or > 50)
+        decimal iskontoOrani = bilgiler.IskontoOrani;
+        if (bilgiler.IskontoGrubuId.HasValue)
+        {
+            var grup = db.IskontoGruplari.Find(bilgiler.IskontoGrubuId.Value)
+                ?? throw new IslemUyarisi("Seçilen iskonto grubu bulunamadı.");
+            // Bayi bir iskonto grubuna atandıysa grubun oranı geçerli olur.
+            iskontoOrani = grup.IskontoOrani;
+        }
+
+        if (iskontoOrani is < 0 or > 50)
             throw new IslemUyarisi("İskonto oranı %0 ile %50 arasında olmalıdır.");
 
         if (KodKullaniliyor(kod, bilgiler.Id))
@@ -30,7 +39,8 @@ public class BayiServisi(AppDbContext db)
         bayi.Telefon = bilgiler.Telefon.Trim();
         bayi.Eposta = bilgiler.Eposta.Trim();
         bayi.Sehir = bilgiler.Sehir.Trim();
-        bayi.IskontoOrani = bilgiler.IskontoOrani;
+        bayi.IskontoGrubuId = bilgiler.IskontoGrubuId;
+        bayi.IskontoOrani = iskontoOrani;
         bayi.Aktif = bilgiler.Aktif;
 
         if (bayi.Id == 0)
