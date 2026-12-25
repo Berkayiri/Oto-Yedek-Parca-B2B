@@ -69,8 +69,13 @@ public class FrmYeniSiparis : Form
         sepetTablo.ReadOnly = false;
         foreach (DataGridViewColumn sutun in sepetTablo.Columns)
             sutun.ReadOnly = sutun.Name != "Adet";
-        sepetTablo.CellValidating += AdetYazildi;
-        sepetTablo.DataError += (_, e) => e.ThrowException = false;
+        sepetTablo.CellEndEdit += AdetYazildi;
+        sepetTablo.DataError += (_, e) =>
+        {
+            // Sayı olmayan bir şey yazılırsa eski adet geri gelir
+            e.ThrowException = e.Cancel = false;
+            Arayuz.Uyari(this, "Adedi sayı olarak girin.");
+        };
 
         bayiler.SelectedIndexChanged += (_, _) => BayiDegisti();
         urunTablo.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) SepeteEkle(); };
@@ -168,18 +173,16 @@ public class FrmYeniSiparis : Form
         SepetiGoster();
     }
 
-    private void AdetYazildi(object? sender, DataGridViewCellValidatingEventArgs e)
+    /// <summary>Sepette elle yazılan adedi kontrol edip sepete işler.</summary>
+    private void AdetYazildi(object? sender, DataGridViewCellEventArgs e)
     {
-        if (sepetTablo.Columns[e.ColumnIndex].Name != "Adet" || !sepetTablo.IsCurrentCellInEditMode
-            || sepetTablo.Rows[e.RowIndex].DataBoundItem is not SepetSatiri satir)
+        if (sepetTablo.Rows[e.RowIndex].DataBoundItem is not SepetSatiri satir)
             return;
-        if (!int.TryParse(e.FormattedValue?.ToString(), out int yeni) || yeni < 1 || yeni > urunler[satir.UrunId].Stok)
-        {
-            Arayuz.Uyari(this, $"1 ile {urunler[satir.UrunId].Stok} arasında bir adet girin.");
-            sepetTablo.CancelEdit();
-            return;
-        }
-        sepet[satir.UrunId] = yeni;
+        int stok = urunler[satir.UrunId].Stok;
+        if (satir.Adet >= 1 && satir.Adet <= stok)
+            sepet[satir.UrunId] = satir.Adet;
+        else
+            Arayuz.Uyari(this, $"1 ile {stok} arasında bir adet girin.");
         BeginInvoke(SepetiGoster); // Tablo düzenlemeyi bitirdikten sonra yenilenir
     }
 

@@ -35,7 +35,7 @@ Hazır bir kullanıcı adı veya şifre yoktur. Yönetici hesabını ilk kurulum
 
 ## Örnek veriler
 
-Parça kodları, OEM numaraları ve araç uyumlulukları internetteki satış sayfalarından derlendi. Kaynak bağlantıları [ornek-katalog.json](Veri/ornek-katalog.json) dosyasındadır. Fiyatlar derlendiği günün fiyatlarıdır, güncel olmayabilir. Gerçek satıştan önce parçanın araca uyumu üretici kataloğundan doğrulanmalıdır. Bayiler, stoklar ve siparişler uydurmadır.
+120 parçanın kodları, OEM numaraları ve araç uyumlulukları internetteki satış sayfalarından derlendi. Kaynak bağlantıları [ornek-katalog.json](Veri/ornek-katalog.json) dosyasındadır. Fiyatlar derlendiği günün fiyatlarıdır, güncel olmayabilir. Dört akünün fiyatı kaynakta bulunmadığı için örnek değerdir ve dosyada `fiyatNotu` ile işaretlidir. Gerçek satıştan önce parçanın araca uyumu üretici kataloğundan doğrulanmalıdır. Bayiler, stoklar ve siparişler uydurmadır.
 
 ## Teknolojiler
 

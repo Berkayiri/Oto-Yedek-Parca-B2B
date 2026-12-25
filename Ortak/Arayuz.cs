@@ -154,7 +154,7 @@ internal static class Arayuz
 
     internal static DataGridView Tablo(params DataGridViewColumn[] kolonlar)
     {
-        var tablo = new DataGridView { Dock = DockStyle.Fill, AutoGenerateColumns = false };
+        var tablo = new TemaTablosu { Dock = DockStyle.Fill, AutoGenerateColumns = false };
         TabloStili(tablo);
         tablo.Columns.AddRange(kolonlar);
         return tablo;
@@ -191,10 +191,6 @@ internal static class Arayuz
         tablo.DefaultCellStyle.SelectionBackColor = Tema.SeciliSatir;
         tablo.DefaultCellStyle.SelectionForeColor = Tema.AnaRenk;
         tablo.DefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
-        // Kaydırırken titremeyi önler (DoubleBuffered özelliği dışarıdan görünmediği için bu yolla açılır)
-        typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance |
-            System.Reflection.BindingFlags.NonPublic)!.SetValue(tablo, true);
-
         BosListeMesajiBagla(tablo);
     }
 

@@ -154,6 +154,21 @@ public class MenuDugmesi : Button
     }
 }
 
+/// <summary>
+/// Titremeden kayan tablo. Windows ekran büyütmesinde (%125 gibi) hücreler arasında koyu çizgi kalmaması için
+/// önce zemini boyar, sonra hücreleri çizer.
+/// </summary>
+public class TemaTablosu : DataGridView
+{
+    public TemaTablosu() => DoubleBuffered = true;
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        e.Graphics.Clear(BackgroundColor);
+        base.OnPaint(e);
+    }
+}
+
 /// <summary>Bayinin risk limitinin ne kadarının dolduğunu gösteren renkli çubuk.</summary>
 public class RiskCubugu : Control
 {
